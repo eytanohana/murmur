@@ -170,7 +170,9 @@ class Dictation:
         with self._lock:
             if self.state is not State.RECORDING or press_id != self._press_id:
                 return
-        self.indicator.set("recording")
+            # Set under the lock: a release that lands between the check and the call
+            # would otherwise be overwritten, leaving the pill on "recording" while idle.
+            self.indicator.set("recording")
         if self.active.sounds:
             self.sound(self.active.start_sound)
 

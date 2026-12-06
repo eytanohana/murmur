@@ -123,7 +123,6 @@ class SettingsWindow:
         state = self.switcher.state
         for row in self.rows.values():
             self._update_row(row, cfg, pending, state)
-        self.restart_button.setHidden_(not pending)
         self.status.setStringValue_(
             "Restart needed for: " + ", ".join(sorted(pending))
             if pending
@@ -216,7 +215,7 @@ class SettingsWindow:
 
         self.status = self._label("", 12, secondary=True)
         self.restart_button = AppKit.NSButton.buttonWithTitle_target_action_(
-            "Restart now", None, None
+            "Restart murmur", None, None
         )
         self._handler(self.restart_button, lambda s: self.on_restart())
         self.reset_all = AppKit.NSButton.buttonWithTitle_target_action_("Reset all...", None, None)
@@ -291,7 +290,7 @@ class SettingsWindow:
         row.help = self._label(setting.help, 11, secondary=True, wrap=True)
         row.badge = self._label("Restart needed", 11)
         row.badge.setTextColor_(AppKit.NSColor.systemOrangeColor())
-        restart = AppKit.NSButton.buttonWithTitle_target_action_("Restart now", None, None)
+        restart = AppKit.NSButton.buttonWithTitle_target_action_("Restart murmur", None, None)
         restart.setControlSize_(AppKit.NSControlSizeSmall)
         restart.setFont_(AppKit.NSFont.systemFontOfSize_(11))
         self._handler(restart, lambda s: self.on_restart())
