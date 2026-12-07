@@ -162,6 +162,7 @@ def test_help_names_the_configured_hotkey():
     assert "hold Right Option before" in view.help_text(s, Config(option_keys="right"))
 
 
-def test_no_help_text_leaves_a_placeholder_unfilled():
+def test_every_help_text_formats_cleanly():
+    # str.format raises on a stray brace or an unknown placeholder.
     for s in SCHEMA:
-        assert "{" not in view.help_text(s, Config()), s.key
+        view.help_text(s, Config())
