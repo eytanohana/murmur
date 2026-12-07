@@ -24,7 +24,7 @@ class Config:
     model_repo: str = "mlx-community/whisper-base.en-mlx"
     language: str = "en"
     sample_rate: int = 16000
-    min_hold_ms: int = 1000
+    min_hold_ms: int = 300
     max_record_s: float = 120.0
     silence_rms: float = 0.003
     # Start murmur.app at login (only in the app build; see launchlogin.py).

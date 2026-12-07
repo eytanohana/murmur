@@ -81,7 +81,9 @@ def test_invalid_file_keeps_the_old_config_and_warns_once_per_change(setup, capl
         live.refresh()
         live.refresh()
         live.refresh()
-    assert live.cfg.sounds is True and live.cfg.min_hold_ms == 1000  # old config kept
+    assert (
+        live.cfg.sounds is True and live.cfg.min_hold_ms == Config().min_hold_ms
+    )  # old config kept
     assert live.error and "min_hold_ms must be int" in live.error
     assert caplog.text.count("keeping the previous settings") == 1
     with caplog.at_level(logging.WARNING, logger="murmur"):

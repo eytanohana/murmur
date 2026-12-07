@@ -42,7 +42,7 @@ def test_short_tap_never_opens_the_microphone(make_dictation):
 def test_the_microphone_opens_only_when_the_hold_time_passes(make_dictation):
     r = make_dictation()
     r.d.on_press()
-    assert r.schedule.pending[0][0] == 1.0  # min_hold_ms
+    assert r.schedule.pending[0][0] == 0.3  # min_hold_ms
     assert r.rec.started == 0
     r.schedule.fire()
     assert (r.rec.started, r.d.state) == (1, State.RECORDING)

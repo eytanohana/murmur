@@ -20,7 +20,7 @@ def test_defaults_when_the_file_is_missing(tmp_path):
     cfg = load_config(tmp_path / "none.toml")
     assert cfg.model_repo == "mlx-community/whisper-base.en-mlx"
     assert (cfg.min_hold_ms, cfg.sounds, cfg.stream, cfg.insert_mode) == (
-        1000,
+        300,
         False,
         True,
         "paste",
