@@ -135,7 +135,7 @@ def test_header_text_priority():
 
 
 def test_changed_from_defaults_lists_only_changes_with_the_model_last():
-    cfg = Config(model_repo=EN, sounds=True, language="fr", min_hold_ms=500)
+    cfg = Config(model_repo=OLD, sounds=True, language="fr", min_hold_ms=500)
     keys = [k for k, _ in view.changed_from_defaults(cfg)]
     assert set(keys) == {"model_repo", "sounds", "language", "min_hold_ms"}
     assert keys[-1] == "model_repo"

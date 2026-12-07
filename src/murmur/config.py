@@ -21,7 +21,7 @@ CONFIG_PATH = Path.home() / ".config" / "murmur" / "config.toml"
 
 @dataclass
 class Config:
-    model_repo: str = "mlx-community/whisper-large-v3-turbo"
+    model_repo: str = "mlx-community/whisper-base.en-mlx"
     language: str = "en"
     sample_rate: int = 16000
     min_hold_ms: int = 1000

@@ -13,7 +13,7 @@ Use Whisper large-v3-turbo through `mlx-whisper` (Apple MLX port of OpenAI Whisp
 - The OpenAI `.en` checkpoints stop at medium.en. large-v3-turbo is multilingual, but forcing English gives better accuracy than medium.en in practice and avoids language-detection errors on short clips.
 - The reference `openai-whisper` PyTorch package runs on CPU on Apple Silicon (MPS support is incomplete), so MLX is the right runtime. It still runs the OpenAI Whisper weights.
 
-Default model repo: `mlx-community/whisper-large-v3-turbo`. Make the repo a config value. Fallback if quality or speed disappoints: `mlx-community/whisper-medium.en-mlx`. The implementer must verify these repo ids exist on Hugging Face before hard-coding them.
+Default model repo: `mlx-community/whisper-base.en-mlx` (144 MB, so the first download is quick); the model this design was tuned and measured with is `mlx-community/whisper-large-v3-turbo`, selectable in Settings. Make the repo a config value. The implementer must verify these repo ids exist on Hugging Face before hard-coding them.
 
 ## Behavior
 
