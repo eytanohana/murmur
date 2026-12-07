@@ -287,3 +287,15 @@ def test_failsafe_still_acts_when_another_thread_holds_the_lock(make_dictation, 
     finally:
         r.d._lock.release()
     assert r.d.state is State.IDLE
+
+
+def test_recording_indicator_is_set_while_holding_the_state_lock(make_dictation):
+    # A release between the state check and indicator.set("recording") would leave the
+    # pill showing "recording" after the state went idle.
+    r = make_dictation()
+    held = []
+    original = r.indicator.set
+    r.indicator.set = lambda s: (held.append(r.d._lock.locked()), original(s))[1]
+    r.d.on_press()
+    r.schedule.fire()
+    assert held == [True]
