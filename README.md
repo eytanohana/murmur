@@ -70,7 +70,7 @@ The app prints a warning at startup for Accessibility and Input Monitoring if th
 
 The macOS mic indicator does not appear for a LaunchAgent, so the app draws its own. Set `indicator` in the config (default `"overlay"`):
 
-- `overlay`: a small dark pill with a red dot and "REC" at the top center of the main screen, just below the menu bar and notch. It appears when the 1 s hold threshold passes, the same moment the microphone opens, shows an orange dot and "..." while the final pass runs, then hides. It is a borderless non-activating panel at status window level on all Spaces; it ignores the mouse and never takes focus, so typing continues in the app you are using. No sounds. `indicator_position` moves it: `top-center`, `top-left`, `top-right`, `bottom-center`, `bottom-left`, `bottom-right`.
+- `overlay`: a small dark pill with a red dot and "REC" at the top center of the main screen, just below the menu bar and notch. It appears when the 300 ms hold threshold passes, the same moment the microphone opens, shows an orange dot and "..." while the final pass runs, then hides. It is a borderless non-activating panel at status window level on all Spaces; it ignores the mouse and never takes focus, so typing continues in the app you are using. No sounds. `indicator_position` moves it: `top-center`, `top-left`, `top-right`, `bottom-center`, `bottom-left`, `bottom-right`.
 - `none`: no pill. Combine it with `menubar_icon = true` for a menu bar icon only.
 
 AppKit runs on the main thread and dictation on other threads. The app uses the accessory activation policy, so there is no Dock icon. SIGTERM and Ctrl+C end the app with exit status 0 with or without the icon. After changing `indicator` under the agent, restart as described in the menu bar icon section.
@@ -167,7 +167,7 @@ The footprint peak includes MLX's GPU buffer cache growing across passes of diff
 
 Streaming is on by default. While Option is held, the buffer is re-transcribed about every half second. Words that match in the same position on two consecutive passes are typed; the last word waits until it stabilizes or you release. Typed text is never edited, so a word that Whisper revises after it was typed stays as typed, and only the remaining tail is appended on release (mismatches are logged). Streamed text is typed with key events, not pasted. Set `stream = false` to transcribe only on release and use `insert_mode`.
 
-- Holds shorter than `min_hold_ms` (1000) do nothing, so a tap or Option symbol typing never starts dictation. The microphone opens only when the threshold passes, so the macOS microphone indicator stays off during a tap and the first `min_hold_ms` of speech is not captured. Nothing is typed and no start sound plays before the threshold.
+- Holds shorter than `min_hold_ms` (300) do nothing, so a tap or Option symbol typing never starts dictation. The microphone opens only when the threshold passes, so the macOS microphone indicator stays off during a tap and the first `min_hold_ms` of speech is not captured. Nothing is typed and no start sound plays before the threshold.
 - Pressing any other key while Option is held cancels the recording.
 - Recordings stop at `max_record_s` (120) and are transcribed.
 - Near-silent clips and empty transcripts insert nothing.
@@ -185,7 +185,7 @@ Optional file at `~/.config/murmur/config.toml`. Any key can be omitted. Unknown
 | --- | --- | --- |
 | `model_repo` | `mlx-community/whisper-base.en-mlx` | Hugging Face MLX Whisper repo; a change loads the new model in the background |
 | `language` | `"en"` | Forced language; English-only models always use en |
-| `min_hold_ms` | `1000` | Minimum hold to count |
+| `min_hold_ms` | `300` | Minimum hold to count |
 | `max_record_s` | `120` | Maximum recording length |
 | `silence_rms` | `0.003` | RMS below this counts as silence |
 | `option_keys` | `"both"` | `"left"`, `"right"` or `"both"` |
