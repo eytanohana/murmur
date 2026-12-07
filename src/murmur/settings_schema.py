@@ -63,7 +63,7 @@ SCHEMA: tuple[Setting, ...] = (
     Setting(
         "min_hold_ms",
         "Hold time",
-        "How long to hold Option before dictation starts. Shorter taps are ignored.",
+        "How long to hold {key} before recording starts. Shorter taps are ignored.",
         "General",
         NUMBER,
         unit="ms",
@@ -113,14 +113,14 @@ SCHEMA: tuple[Setting, ...] = (
     Setting(
         "stream",
         "Type while speaking",
-        "Type words as they become stable. Off: transcribe the whole clip when you release.",
+        "On: words appear as you speak. Off: all text appears after you release {key}.",
         "Streaming",
         TOGGLE,
     ),
     Setting(
         "stream_interval",
         "Pass interval",
-        "Seconds between transcription passes while Option is held.",
+        "How often your recording so far is sent to Whisper while you hold {key}. Lower: faster, heavier.",
         "Streaming",
         NUMBER,
         unit="s",
@@ -131,7 +131,7 @@ SCHEMA: tuple[Setting, ...] = (
     Setting(
         "stream_holdback_words",
         "Held-back words",
-        "The last words of each pass wait until they are confirmed.",
+        "Newest words wait this many to be confirmed before typing. Higher: fewer errors, later finish.",
         "Streaming",
         NUMBER,
         unit="words",
@@ -143,7 +143,7 @@ SCHEMA: tuple[Setting, ...] = (
     Setting(
         "stream_trim_s",
         "Trim buffer after",
-        "Longer audio is cut after the last typed word to keep passes fast.",
+        "Past this length, text already typed is dropped to keep passes fast. Rarely needs changing.",
         "Streaming",
         NUMBER,
         unit="s",
@@ -154,7 +154,7 @@ SCHEMA: tuple[Setting, ...] = (
     Setting(
         "stream_min_speech_s",
         "Speech needed per pass",
-        "A pass runs only when this much new speech arrived.",
+        "A pass runs only if this much new audio is louder than the Silence threshold.",
         "Streaming",
         NUMBER,
         unit="s",
@@ -165,7 +165,7 @@ SCHEMA: tuple[Setting, ...] = (
     Setting(
         "stream_flush_silence_s",
         "Pause that flushes",
-        "A pause this long types the held-back words while Option is still down.",
+        "A pause this long while holding {key} types any held-back words.",
         "Streaming",
         NUMBER,
         unit="s",
@@ -219,7 +219,7 @@ SCHEMA: tuple[Setting, ...] = (
     Setting(
         "stop_sound",
         "Stop sound",
-        "Played when you release Option.",
+        "Played when you release {key}.",
         "Feedback",
         SOUND,
         when=("sounds", True),

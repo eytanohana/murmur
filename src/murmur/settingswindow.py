@@ -26,6 +26,7 @@ from .settings_schema import (
 from .settings_view import (
     changed_from_defaults,
     format_value,
+    help_text,
     model_options,
     model_status_text,
     row_state,
@@ -296,7 +297,7 @@ class SettingsWindow:
         name = self._label(setting.label, 13, bold=True)
         self._width(name, LABEL_WIDTH, flexible=False)
         control = self._control(row)
-        row.help = self._label(setting.help, 11, secondary=True, wrap=True)
+        row.help = self._label(help_text(setting, self.live.cfg), 11, secondary=True, wrap=True)
         row.badge = self._label("Restart needed", 11)
         row.badge.setTextColor_(AppKit.NSColor.systemOrangeColor())
         restart = AppKit.NSButton.buttonWithTitle_target_action_("Restart murmur", None, None)
@@ -464,8 +465,8 @@ class SettingsWindow:
             if ctl.currentEditor() is None:
                 ctl.setStringValue_(str(value))
         ctl.setEnabled_(rs.enabled)
-        help_text = s.help + (f"\n{rs.note}" if rs.note else "")
-        row.help.setStringValue_(help_text)
+        text = help_text(s, cfg) + (f"\n{rs.note}" if rs.note else "")
+        row.help.setStringValue_(text)
         row.badge_line.setHidden_(not rs.restart_needed)
         row.reset.setEnabled_(not rs.is_default)
         row.reset.setHidden_(

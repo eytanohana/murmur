@@ -152,3 +152,16 @@ def test_a_failed_first_load_asks_for_a_retry_instead_of_naming_an_old_model():
         and "Choose the model again to retry" in text
     )
     assert "Still using" not in text
+
+
+def test_help_names_the_configured_hotkey():
+    s = BY_KEY["min_hold_ms"]
+    assert "{key}" in s.help
+    assert "hold Option before" in view.help_text(s, Config(option_keys="both"))
+    assert "hold Left Option before" in view.help_text(s, Config(option_keys="left"))
+    assert "hold Right Option before" in view.help_text(s, Config(option_keys="right"))
+
+
+def test_no_help_text_leaves_a_placeholder_unfilled():
+    for s in SCHEMA:
+        assert "{" not in view.help_text(s, Config()), s.key
