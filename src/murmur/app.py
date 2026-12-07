@@ -3,8 +3,9 @@
 Policy for a press during transcription: it is ignored and a log line is
 printed. Jobs are never queued, so a slow clip cannot build a backlog.
 
-Audio is buffered from key down, but nothing is typed and no start sound plays
-until the key has been held for min_hold_ms; a shorter hold discards everything.
+Pressing the key only arms a dictation. The microphone opens, the indicator shows and
+the start sound plays once the key has been held for min_hold_ms; a shorter hold never
+touches the microphone.
 
 With cfg.stream (default) a Streamer types stable words while Option is held
 and the release only types the tail. With stream = false the whole clip is
@@ -38,6 +39,7 @@ log = logging.getLogger("murmur")
 
 class State(enum.Enum):
     IDLE = "idle"
+    ARMED = "armed"  # key is down, waiting out min_hold_ms; the microphone is still closed
     RECORDING = "recording"
     TRANSCRIBING = "transcribing"
 
@@ -96,7 +98,7 @@ class Dictation:
         self.state = state
         # The indicator shows "recording" only once the hold threshold passes
         # (see _threshold_passed), not at key down.
-        if state is not State.RECORDING:
+        if state not in (State.RECORDING, State.ARMED):
             self.indicator.set(state.value)
 
     def on_press(self) -> None:
@@ -113,32 +115,15 @@ class Dictation:
                 self.refresh()
             except Exception:  # a config problem must never block dictation
                 log.exception("Config refresh failed")
-            try:
-                self.recorder.start()
-            except Exception as exc:  # noqa: BLE001  any recorder failure leaves us idle
-                log.error(
-                    "Could not start recording (%s). Check Microphone permission "
-                    "in System Settings > Privacy & Security.",
-                    exc,
-                )
-                return
             self.active = replace(self.cfg)  # a config change waits for the next dictation
-            self._started_at = self.clock()
-            self._set_state(State.RECORDING)
-            if self.active.stream:
-                self.streamer = Streamer(
-                    self.active, self.recorder, self.transcriber, self.inserter, self.clock
-                )
-                self.streamer.start()
             self._press_id += 1
-            # Marks that the hold threshold passed (indicator and optional sound).
+            self._set_state(State.ARMED)
             press_id = self._press_id
-            self.schedule(self.active.min_hold_ms / 1000, lambda: self._threshold_passed(press_id))
-            # The recorder's own max-length stop needs audio callbacks; if the device stalls
-            # none arrive, so this timer is the last line of defence for the microphone.
-            self.failsafe_schedule(
-                self.active.max_record_s + FAILSAFE_GRACE_S, lambda: self._failsafe(press_id)
-            )
+            delay = self.active.min_hold_ms / 1000
+        if delay <= 0:
+            self._threshold_passed(press_id)
+        else:
+            self.schedule(delay, lambda: self._threshold_passed(press_id))
 
     def stuck(self) -> bool:
         """True when a recording has outlived its maximum length plus the grace period."""
@@ -167,12 +152,35 @@ class Dictation:
                 self._lock.release()
 
     def _threshold_passed(self, press_id: int) -> None:
+        """The key was held long enough: open the microphone and start the dictation."""
         with self._lock:
-            if self.state is not State.RECORDING or press_id != self._press_id:
+            if self.state is not State.ARMED or press_id != self._press_id:
                 return
+            try:
+                self.recorder.start()
+            except Exception as exc:  # noqa: BLE001  any recorder failure leaves us idle
+                log.error(
+                    "Could not start recording (%s). Check Microphone permission "
+                    "in System Settings > Privacy & Security.",
+                    exc,
+                )
+                self._set_state(State.IDLE)
+                return
+            self._started_at = self.clock()
+            self._set_state(State.RECORDING)
+            if self.active.stream:
+                self.streamer = Streamer(
+                    self.active, self.recorder, self.transcriber, self.inserter, self.clock
+                )
+                self.streamer.start()
             # Set under the lock: a release that lands between the check and the call
             # would otherwise be overwritten, leaving the pill on "recording" while idle.
             self.indicator.set("recording")
+            # The recorder's own max-length stop needs audio callbacks; if the device stalls
+            # none arrive, so this timer is the last line of defence for the microphone.
+            self.failsafe_schedule(
+                self.active.max_record_s + FAILSAFE_GRACE_S, lambda: self._failsafe(press_id)
+            )
         if self.active.sounds:
             self.sound(self.active.start_sound)
 
@@ -183,6 +191,9 @@ class Dictation:
 
     def on_other_key(self) -> None:
         with self._lock:
+            if self.state is State.ARMED:
+                self._set_state(State.IDLE)
+                return
             if self.state is not State.RECORDING:
                 return
             self.recorder.stop()
@@ -192,15 +203,13 @@ class Dictation:
 
     def on_release(self) -> None:
         with self._lock:
+            if self.state is State.ARMED:  # released before the hold time: a tap
+                self._set_state(State.IDLE)
+                log.debug("Hold below minimum; ignored")
+                return
             if self.state is not State.RECORDING:
                 return
-            held = self.clock() - self._started_at
             audio = self.recorder.stop()
-            if held * 1000 < self.active.min_hold_ms:
-                self._discard_streamer()
-                self._set_state(State.IDLE)
-                log.debug("Hold of %.0f ms below minimum; ignored", held * 1000)
-                return
             self._set_state(State.TRANSCRIBING)
         if self.active.sounds:
             self.sound(self.active.stop_sound)

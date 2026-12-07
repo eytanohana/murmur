@@ -17,6 +17,12 @@ from murmur.transcriber import Transcriber
 # ---- classification ----------------------------------------------------------
 
 
+def press(r) -> None:
+    r.d.on_press()
+    if r.schedule.pending:
+        r.schedule.fire()
+
+
 def test_restart_keys_are_exactly_the_ones_that_need_a_reload():
     assert RESTART_KEYS == {"sample_rate", "indicator"}
 
@@ -159,14 +165,14 @@ def test_overlay_reads_the_position_each_time_it_is_shown(monkeypatch):
 
 def test_dictation_keeps_its_settings_until_the_next_key_down(make_dictation):
     r = make_dictation(sounds=False, min_hold_ms=1000, stream=False)
-    r.d.on_press()
+    press(r)
     r.d.cfg.sounds = True
     r.d.cfg.min_hold_ms = 5000
     r.d.cfg.stream = True
     r.clock.t = 1.0
     r.d.on_release()  # held 1.0 s: long enough under the 1000 ms this dictation started with
     assert r.ins.inserted == ["hello world"] and r.sounds == [] and r.d.streamer is None
-    r.d.on_press()  # the next dictation sees the new values
+    press(r)  # the next dictation sees the new values
     assert r.d.streamer is not None and r.schedule.pending[-1][0] == 5.0
     r.schedule.fire()
     assert r.sounds == [r.d.cfg.start_sound]
@@ -175,7 +181,7 @@ def test_dictation_keeps_its_settings_until_the_next_key_down(make_dictation):
 
 def test_streamer_gets_a_snapshot_of_the_stream_settings(make_dictation):
     r = make_dictation(stream=True, stream_interval=0.5, stream_holdback_words=1)
-    r.d.on_press()
+    press(r)
     streamer = r.d.streamer
     r.d.cfg.stream_interval = 9.0
     r.d.cfg.stream_holdback_words = 5
@@ -188,11 +194,11 @@ def test_a_stream_change_takes_effect_on_the_next_utterance(make_dictation):
     rec = FakeRecorder()
     r = make_dictation(recorder=rec, stream=True)
     r.d.transcriber = ScriptedTranscriber([ws("hello", "there")])
-    r.d.on_press()
+    press(r)
     r.d.cfg.stream = False  # mid-utterance: still streaming
     rec.feed(1.0)
     r.clock.t = 1.0
     r.d.on_release()
     assert r.ins.typed == ["hello there"] and r.ins.inserted == []
-    r.d.on_press()  # the next one does not stream
+    press(r)  # the next one does not stream
     assert r.d.streamer is None

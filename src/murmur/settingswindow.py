@@ -33,6 +33,7 @@ from .settings_view import (
     snap,
     sound_choices,
 )
+from .version import app_version
 
 log = logging.getLogger("murmur")
 
@@ -214,6 +215,7 @@ class SettingsWindow:
             tabs.addTabViewItem_(item)
 
         self.status = self._label("", 12, secondary=True)
+        self.version_label = self._label(f"v{app_version()}", 11, secondary=True)
         self.restart_button = AppKit.NSButton.buttonWithTitle_target_action_(
             "Restart murmur", None, None
         )
@@ -232,7 +234,14 @@ class SettingsWindow:
         spacer.setTranslatesAutoresizingMaskIntoConstraints_(False)
         spacer.setContentHuggingPriority_forOrientation_(1, 0)
         bar = self._stack(
-            [self.uninstall_button, self.status, spacer, self.restart_button, self.reset_all],
+            [
+                self.uninstall_button,
+                self.version_label,
+                self.status,
+                spacer,
+                self.restart_button,
+                self.reset_all,
+            ],
             spacing=12,
         )
 
