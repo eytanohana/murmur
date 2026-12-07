@@ -18,7 +18,7 @@ def write(tmp_path, text):
 
 def test_defaults_when_the_file_is_missing(tmp_path):
     cfg = load_config(tmp_path / "none.toml")
-    assert cfg.model_repo == "mlx-community/whisper-large-v3-turbo"
+    assert cfg.model_repo == "mlx-community/whisper-base.en-mlx"
     assert (cfg.min_hold_ms, cfg.sounds, cfg.stream, cfg.insert_mode) == (
         1000,
         False,

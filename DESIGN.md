@@ -13,7 +13,7 @@ Use Whisper large-v3-turbo through `mlx-whisper` (Apple MLX port of OpenAI Whisp
 - The OpenAI `.en` checkpoints stop at medium.en. large-v3-turbo is multilingual, but forcing English gives better accuracy than medium.en in practice and avoids language-detection errors on short clips.
 - The reference `openai-whisper` PyTorch package runs on CPU on Apple Silicon (MPS support is incomplete), so MLX is the right runtime. It still runs the OpenAI Whisper weights.
 
-Default model repo: `mlx-community/whisper-large-v3-turbo`. Make the repo a config value. Fallback if quality or speed disappoints: `mlx-community/whisper-medium.en-mlx`. The implementer must verify these repo ids exist on Hugging Face before hard-coding them.
+Default model repo: `mlx-community/whisper-base.en-mlx` (144 MB, so the first download is quick); the model this design was tuned and measured with is `mlx-community/whisper-large-v3-turbo`, selectable in Settings. Make the repo a config value. The implementer must verify these repo ids exist on Hugging Face before hard-coding them.
 
 ## Behavior
 
@@ -42,7 +42,7 @@ Known limits: punctuation on the last committed word can still change in the fin
 
 Edge cases to handle:
 
-- Minimum hold: ignore holds shorter than 1000 ms (`min_hold_ms`). A tap on Option must never start dictation. Audio is buffered from key down so the first second is kept, but nothing is typed and no sound plays before the threshold; a shorter hold discards the audio.
+- Minimum hold: ignore holds shorter than 1000 ms (`min_hold_ms`). A tap on Option must never start dictation. The microphone opens only when the threshold passes (state ARMED until then), so the macOS microphone indicator does not light on a tap; the first `min_hold_ms` of speech is not captured.
 - Combo cancel: if any other key is pressed while Option is held (Option+Arrow, Option+letter), cancel the recording and discard it.
 - Maximum length: cap a recording at 120 s, then stop and transcribe.
 - Silence: if the clip is near silent (RMS below a threshold) or the transcript is empty, insert nothing.

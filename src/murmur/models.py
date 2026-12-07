@@ -29,10 +29,10 @@ class ModelInfo:
 # model.safetensors and fail to load, so they are not listed.
 CATALOG: tuple[ModelInfo, ...] = (
     ModelInfo("mlx-community/whisper-tiny.en-mlx", "tiny.en", 74, True),
-    ModelInfo("mlx-community/whisper-base.en-mlx", "base.en", 144, True),
+    ModelInfo("mlx-community/whisper-base.en-mlx", "base.en", 144, True, "default"),
     ModelInfo("mlx-community/whisper-small.en-mlx", "small.en", 481, True),
     ModelInfo("mlx-community/whisper-medium.en-mlx", "medium.en", 1525, True),
-    ModelInfo("mlx-community/whisper-large-v3-turbo", "large-v3 turbo", 1614, False, "default"),
+    ModelInfo("mlx-community/whisper-large-v3-turbo", "large-v3 turbo", 1614, False),
     ModelInfo("mlx-community/whisper-large-v3-mlx", "large-v3", 3084, False),
     ModelInfo(
         "mlx-community/distil-whisper-large-v3",

@@ -135,7 +135,7 @@ def test_header_text_priority():
 
 
 def test_changed_from_defaults_lists_only_changes_with_the_model_last():
-    cfg = Config(model_repo=EN, sounds=True, language="fr", min_hold_ms=500)
+    cfg = Config(model_repo=OLD, sounds=True, language="fr", min_hold_ms=500)
     keys = [k for k, _ in view.changed_from_defaults(cfg)]
     assert set(keys) == {"model_repo", "sounds", "language", "min_hold_ms"}
     assert keys[-1] == "model_repo"
@@ -152,3 +152,16 @@ def test_a_failed_first_load_asks_for_a_retry_instead_of_naming_an_old_model():
         and "Choose the model again to retry" in text
     )
     assert "Still using" not in text
+
+
+def test_help_names_the_configured_hotkey():
+    s = BY_KEY["min_hold_ms"]
+    assert "{key}" in s.help
+    assert "hold Option before" in view.help_text(s, Config(option_keys="both"))
+    assert "hold Left Option before" in view.help_text(s, Config(option_keys="left"))
+    assert "hold Right Option before" in view.help_text(s, Config(option_keys="right"))
+
+
+def test_no_help_text_leaves_a_placeholder_unfilled():
+    for s in SCHEMA:
+        assert "{" not in view.help_text(s, Config()), s.key

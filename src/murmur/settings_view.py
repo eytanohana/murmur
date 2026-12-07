@@ -15,6 +15,14 @@ from .settings_schema import SCHEMA, Setting
 SOUNDS_DIR = Path("/System/Library/Sounds")
 
 
+HOTKEY_NAMES = {"left": "Left Option", "right": "Right Option", "both": "Option"}
+
+
+def help_text(setting: Setting, cfg: Config) -> str:
+    """The setting's help with {key} replaced by the name of the configured hotkey."""
+    return setting.help.replace("{key}", HOTKEY_NAMES[cfg.option_keys])
+
+
 def settings_in(group: str) -> list[Setting]:
     return [s for s in SCHEMA if s.group == group]
 

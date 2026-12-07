@@ -1,6 +1,6 @@
 # murmur
 
-Push-to-talk dictation for macOS. Hold Option and speak; words are typed at the cursor of the focused app as they become stable, and the rest is typed when you release. Transcription runs locally with Whisper large-v3-turbo on MLX. See DESIGN.md for the reasoning.
+Push-to-talk dictation for macOS. Hold Option and speak; words are typed at the cursor of the focused app as they become stable, and the rest is typed when you release. Transcription runs locally with Whisper on MLX; the default model is base.en, and larger models are one click away in Settings. See DESIGN.md for the reasoning.
 
 ## Install the app
 
@@ -14,7 +14,7 @@ murmur.app is a self-contained build for Apple Silicon Macs on macOS 15 or newer
    - Accessibility: murmur types the transcript into the app you are using.
    - Input Monitoring: murmur sees the Option key press and release.
    You do not need to restart anything. murmur checks the permissions that were missing every two seconds (a few cheap system calls, only while one is missing). When Accessibility or Input Monitoring is granted, it relaunches itself once so the hotkey starts working (it waits for a running dictation to finish first, and never relaunches twice within two minutes); when Microphone is granted, the next recording uses a fresh audio stream and no restart happens. If you dismissed a prompt, turn murmur on in the matching list and wait a moment.
-5. First launch: Settings opens once as a welcome (where you grant the permissions). With no config file the app writes `~/.config/murmur/config.toml` with `menubar_icon = true`, because without a terminal the menu bar icon is the only sign the app is running and its menu holds Settings and Quit. murmur then downloads the default model (about 1.6 GB, tiny to large-v3 are in the Model tab) in the background; the menu header reads "Downloading large-v3 turbo 37%..." and holding Option is ignored until it finishes. If the download fails (for example offline), the header says "Model load failed: see log", the error is in `~/Library/Logs/murmur.log`, and choosing the model again in the Model tab (or relaunching) retries. A model that is already cached loads in a few seconds with no download.
+5. First launch: Settings opens once as a welcome (where you grant the permissions). With no config file the app writes `~/.config/murmur/config.toml` with `menubar_icon = true`, because without a terminal the menu bar icon is the only sign the app is running and its menu holds Settings and Quit. murmur then downloads the default model (base.en, 144 MB; up to large-v3 are in the Model tab) in the background; the menu header reads "Downloading base.en 37%..." and holding Option is ignored until it finishes. If the download fails (for example offline), the header says "Model load failed: see log", the error is in `~/Library/Logs/murmur.log`, and choosing the model again in the Model tab (or relaunching) retries. A model that is already cached loads in a few seconds with no download.
 6. Launch at login: turn on "Launch at login" in the menu or in Settings > General. murmur registers with macOS as a login item; if macOS refuses an ad-hoc signed app it writes a small LaunchAgent (`~/Library/LaunchAgents/com.eytanohana.murmur.login.plist`) that opens the app instead. If you installed the developer LaunchAgent below (`com.user.murmur`), the toggle is disabled until you run `murmur uninstall-agent`, so two copies never start.
 
 Only one copy runs: starting murmur while it is already running (including the developer LaunchAgent) logs a line and the new copy exits, because two copies would both type every word. Restart murmur relaunches the app and waits for the old copy to exit first.
@@ -54,7 +54,7 @@ uv sync
 uv run murmur
 ```
 
-The first run downloads the model (about 1.6 GB) into the Hugging Face cache. Later starts load it in a few seconds. Use `-v` for debug logs.
+The first run downloads the model (base.en, 144 MB) into the Hugging Face cache. Later starts load it in a few seconds. Use `-v` for debug logs.
 
 ## Permissions
 
@@ -70,7 +70,7 @@ The app prints a warning at startup for Accessibility and Input Monitoring if th
 
 The macOS mic indicator does not appear for a LaunchAgent, so the app draws its own. Set `indicator` in the config (default `"overlay"`):
 
-- `overlay`: a small dark pill with a red dot and "REC" at the top center of the main screen, just below the menu bar and notch. It appears when the 1 s hold threshold passes (not at key down), shows an orange dot and "..." while the final pass runs, then hides. It is a borderless non-activating panel at status window level on all Spaces; it ignores the mouse and never takes focus, so typing continues in the app you are using. No sounds. `indicator_position` moves it: `top-center`, `top-left`, `top-right`, `bottom-center`, `bottom-left`, `bottom-right`.
+- `overlay`: a small dark pill with a red dot and "REC" at the top center of the main screen, just below the menu bar and notch. It appears when the 1 s hold threshold passes, the same moment the microphone opens, shows an orange dot and "..." while the final pass runs, then hides. It is a borderless non-activating panel at status window level on all Spaces; it ignores the mouse and never takes focus, so typing continues in the app you are using. No sounds. `indicator_position` moves it: `top-center`, `top-left`, `top-right`, `bottom-center`, `bottom-left`, `bottom-right`.
 - `none`: no pill. Combine it with `menubar_icon = true` for a menu bar icon only.
 
 AppKit runs on the main thread and dictation on other threads. The app uses the accessory activation policy, so there is no Dock icon. SIGTERM and Ctrl+C end the app with exit status 0 with or without the icon. After changing `indicator` under the agent, restart as described in the menu bar icon section.
@@ -112,10 +112,10 @@ The Model tab and the Model submenu list models that were checked against the Hu
 | Model | Size | Languages | Notes |
 | --- | --- | --- | --- |
 | tiny.en | 74 MB | English | fastest, least accurate |
-| base.en | 144 MB | English | |
+| base.en | 144 MB | English | default |
 | small.en | 481 MB | English | |
 | medium.en | 1525 MB | English | |
-| large-v3 turbo | 1614 MB | multilingual | default |
+| large-v3 turbo | 1614 MB | multilingual | |
 | large-v3 | 3084 MB | multilingual | slowest, most accurate |
 | distil large-v3 | 1509 MB | English | output has no punctuation or capitals |
 
@@ -167,7 +167,7 @@ The footprint peak includes MLX's GPU buffer cache growing across passes of diff
 
 Streaming is on by default. While Option is held, the buffer is re-transcribed about every half second. Words that match in the same position on two consecutive passes are typed; the last word waits until it stabilizes or you release. Typed text is never edited, so a word that Whisper revises after it was typed stays as typed, and only the remaining tail is appended on release (mismatches are logged). Streamed text is typed with key events, not pasted. Set `stream = false` to transcribe only on release and use `insert_mode`.
 
-- Holds shorter than `min_hold_ms` (1000) do nothing, so a tap or Option symbol typing never starts dictation. Audio is buffered from key down, so the first second is kept once the threshold passes. Nothing is typed and no start sound plays before the threshold; a shorter hold discards the audio.
+- Holds shorter than `min_hold_ms` (1000) do nothing, so a tap or Option symbol typing never starts dictation. The microphone opens only when the threshold passes, so the macOS microphone indicator stays off during a tap and the first `min_hold_ms` of speech is not captured. Nothing is typed and no start sound plays before the threshold.
 - Pressing any other key while Option is held cancels the recording.
 - Recordings stop at `max_record_s` (120) and are transcribed.
 - Near-silent clips and empty transcripts insert nothing.
@@ -183,7 +183,7 @@ Optional file at `~/.config/murmur/config.toml`. Any key can be omitted. Unknown
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `model_repo` | `mlx-community/whisper-large-v3-turbo` | Hugging Face MLX Whisper repo; a change loads the new model in the background |
+| `model_repo` | `mlx-community/whisper-base.en-mlx` | Hugging Face MLX Whisper repo; a change loads the new model in the background |
 | `language` | `"en"` | Forced language; English-only models always use en |
 | `min_hold_ms` | `1000` | Minimum hold to count |
 | `max_record_s` | `120` | Maximum recording length |
@@ -214,7 +214,7 @@ Measured on a 48 s clip (the 43 s clip with 1.5 s pauses after "priorities." and
 | flush off | 3.26 s and 3.98 s | 1.21 s | 132 of 133 | 1.000 |
 | flush on (default) | 1.25 s and 1.62 s | 1.16 s | 133 of 133 | 1.000 |
 
-The lag at a pause includes the 0.7 s wait. The 1 s hold threshold moves the first text on the 43 s clip from 1.2 s to 1.9 s.
+The lag at a pause includes the 0.7 s wait.
 
 ## Streaming latency
 
